@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삽살 · 살을 쫓는 개</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#171b36;--fg:#f4ead2;--paper:#f0d68a;--ink:#2a1a10;--red:#b3331f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Gowun Batang",serif;line-height:1.8;word-break:keep-all;transition:background 1.2s,color 1.2s}
+h1,h2{font-family:"Song Myung","Gowun Batang",serif;font-weight:400;line-height:1.3;margin:0}
+section{max-width:640px;margin:auto;padding:64px 20px}
+button,input{font:inherit}
+button{cursor:pointer;border:2px solid currentColor;background:none;color:inherit;border-radius:4px;padding:10px 18px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{cursor:default}
+.solid{background:var(--red);border-color:var(--red);color:#fff4dc}
+#seals{position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:10px;padding:10px;background:var(--bg);transition:background 1.2s}
+.seal{width:38px;height:38px;display:grid;place-items:center;border:2px dashed currentColor;border-radius:6px;opacity:.4;font-size:1.1rem}
+.seal.on{opacity:1;border:2px solid var(--red);background:var(--red);color:#fff4dc;animation:stamp .5s}
+@keyframes stamp{from{transform:scale(2.2) rotate(-18deg);opacity:0}}
+.hero{text-align:center;padding-top:32px}
+.hero h1{font-size:clamp(2.4rem,10vw,4rem)}
+canvas{display:block;width:100%;max-width:460px;margin:0 auto}
+#dog{touch-action:none;cursor:grab}
+#hint{min-height:3.6em}
+.chapter{border-top:1px solid #8886}
+.chapter h2{font-size:2rem;margin-bottom:12px}
+.big{font-size:3.4rem;color:var(--red);font-family:"Song Myung",serif;line-height:1}
+.q{margin:28px 0 12px;font-weight:700}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left}
+.opts button.no{opacity:.35;text-decoration:line-through}
+.opts button.yes{background:var(--red);border-color:var(--red);color:#fff4dc}
+.fb{min-height:2em;margin-top:10px}
+.locked{display:none}
+#end{text-align:center}
+#name{width:100%;max-width:280px;padding:10px;text-align:center;background:#fffaf0;color:var(--ink);border:2px solid var(--ink);border-radius:4px;margin:12px 0}
+#charm{max-width:340px;box-shadow:0 14px 40px #0005;margin-bottom:16px}
+footer{font-size:.82rem;opacity:.75;max-width:640px;margin:auto;padding:20px 20px 48px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="seals" aria-label="쫓아낸 살"></div>
+
+<section class="hero">
+  <h1>털 너머에<br>눈이 있다</h1>
+  <canvas id="dog" width="600" height="600" role="img" aria-label="긴 앞머리가 눈을 가린 삽살개"></canvas>
+  <p id="hint" aria-live="polite">손가락이나 마우스로 앞머리를 쓸어 넘겨 보세요.</p>
+  <button id="part">앞머리 걷기</button>
+  <p>삽살개에 관한 다섯 가지 '살'이 남아 있어요.<br>하나씩 쫓아내면 밤이 새벽이 됩니다.</p>
+</section>
+
+<main id="story"></main>
+
+<section id="end" class="chapter locked">
+  <h2>아침이 왔어요</h2>
+  <p>다섯 살을 모두 쫓았어요. 이름을 적으면 나만의 삽살 부적이 만들어집니다.</p>
+  <input id="name" maxlength="10" placeholder="이름" aria-label="부적에 넣을 이름">
+  <canvas id="charm" width="600" height="900" role="img" aria-label="삽살 부적"></canvas>
+  <button id="save" class="solid">부적 이미지 저장</button>
+  <button onclick="location.reload()">처음부터</button>
+</section>
+
+<footer>
+  교육용 비공식 페이지입니다. 참고 자료:
+  <a href="https://encykorea.aks.ac.kr/Article/E0002498" target="_blank" rel="noopener">한국민족문화대백과 '경산의 삽살개'</a>,
+  <a href="https://dh.aks.ac.kr/~heritage/wiki/index.php/경산의_삽살개" target="_blank" rel="noopener">국가유산 해설문 정리</a>,
+  <a href="https://www.imaeil.com/page/view/2021011020333499467" target="_blank" rel="noopener">매일신문 '바둑이' 기사</a>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const chapters=[
+ {seal:'名',title:'첫째, 모르는 살',big:'삽 + 살',text:'삽살은 순우리말 이름이에요. ‘삽’은 쫓는다, 들어낸다는 뜻이고 ‘살’은 귀신과 액운을 뜻해요. 이름 자체가 하는 일을 말해 줍니다.',q:'그렇다면 ‘삽살개’는 어떤 개일까요?',a:['액운을 쫓는 개','모래를 파는 개','살이 잘 찌는 개'],c:0,hint:'‘살’은 몸의 살이 아니에요.'},
+ {seal:'畵',title:'둘째, 낯선 살',big:'18세기',text:'삽살개는 조선의 그림, 가사, 민담에 자주 나와요. 영조 때 화가 김두량이 그린 개 그림도 유명합니다. 긴 털 덕분에 익살스럽고, 머리가 커서 사자를 닮았다고도 해요.',q:'큰 머리와 긴 털 때문에 닮았다고 하는 동물은?',a:['여우','사자','사슴'],c:1,hint:'갈기를 떠올려 보세요.'},
+ {seal:'難',title:'셋째, 빼앗는 살',big:'일제강점기',text:'일제는 방한용 가죽을 얻으려고 개들을 대량으로 잡아갔어요. 털이 긴 삽살개는 큰 피해를 입었고, 광복 무렵에는 거의 사라질 뻔했습니다.',q:'삽살개가 사라질 위기를 겪은 주된 까닭은?',a:['추위에 약해서','가죽 공출에 희생되어서','새끼를 낳지 못해서'],c:1,hint:'사람이 저지른 일이었어요.'},
+ {seal:'還',title:'넷째, 잊히는 살',big:'30여 마리',text:'1960년대 말, 경북대 교수들이 남아 있던 삽살개 30여 마리를 찾아 모았어요. 이 노력은 대를 이어 계속됐고, 지금 경산 와촌면에서 삽살개를 보존하고 연구합니다.',q:'삽살개가 돌아온 터전은 어디일까요?',a:['경산','속초','목포'],c:0,hint:'이 이야기의 고향이에요.'},
+ {seal:'守',title:'다섯째, 무관심의 살',big:'1992. 3. 10.',text:'‘경산의 삽살개’가 천연기념물로 지정된 날이에요. 옛 지정번호는 제368호인데, 2021년부터 국가유산에는 번호를 붙여 부르지 않아요.',q:'마지막 살을 쫓는 방법은?',a:['품종 이름만 외우고 잊기','바르게 알고 생명으로 아끼기','귀여우니 준비 없이 데려오기'],c:1,hint:'삽살개는 유산이면서 살아 있는 생명이에요.'}
+];
+const skies=[['#171b36','#f4ead2'],['#232750','#f4ead2'],['#3d3566','#fbf1da'],['#6b4a6e','#fff6e2'],['#f0b98a','#2a1a10'],['#f6e7bd','#2a1a10']];
+let done=0;
+
+$('#seals').innerHTML=chapters.map(c=>`<span class="seal">${c.seal}</span>`).join('');
+chapters.forEach((c,i)=>{
+  const s=document.createElement('section');
+  s.className='chapter'+(i?' locked':'');s.id='ch'+i;
+  s.innerHTML=`<h2>${c.title}</h2><div class="big">${c.big}</div><p>${c.text}</p><p class="q">${c.q}</p><div class="opts"></div><p class="fb" aria-live="polite"></p>`;
+  c.a.forEach((label,j)=>{
+    const b=document.createElement('button');b.textContent=label;
+    b.onclick=()=>answer(s,c,i,j,b);
+    s.querySelector('.opts').appendChild(b);
+  });
+  $('#story').appendChild(s);
+});
+
+function answer(s,c,i,j,b){
+  const fb=s.querySelector('.fb');
+  if(j!==c.c){b.classList.add('no');b.disabled=true;fb.textContent=c.hint;return}
+  b.classList.add('yes');s.querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+  fb.textContent='살을 쫓았어요.';
+  document.querySelectorAll('.seal')[i].classList.add('on');
+  done++;
+  const root=document.documentElement.style;
+  root.setProperty('--bg',skies[done][0]);root.setProperty('--fg',skies[done][1]);
+  const next=done<chapters.length?$('#ch'+done):$('#end');
+  next.classList.remove('locked');
+  if(done===chapters.length)drawCharm();
+  const n=document.createElement('button');n.textContent=done<chapters.length?'다음 이야기':'부적 받기';
+  n.onclick=()=>next.scrollIntoView();fb.append(' ',n);
+}
+
+/* 삽살개 그리기 */
+let seed=7;const rnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+(seed/2147483647)*(b-a)};
+const tones=['#c9974e','#dcae64','#b8823c','#e8c480','#a87434'];
+function strands(n,cx,cy,rx,ry,len,flow){
+  return Array.from({length:n},()=>{
+    const t=rnd(0,Math.PI*2),r=Math.sqrt(rnd(0,1)),x=cx+Math.cos(t)*rx*r,y=cy+Math.sin(t)*ry*r;
+    return {x,y,dx:(x-cx)*flow+rnd(-14,14),dy:len*rnd(.7,1.25),w:rnd(2,5),c:tones[Math.floor(rnd(0,5))],p:0};
+  });
+}
+const body=strands(520,300,470,190,80,85,.25);
+const ears=[...strands(170,145,270,55,90,100,.1),...strands(170,455,270,55,90,100,.1)];
+const head=strands(560,300,235,165,135,70,.3);
+const muzzle=strands(130,300,370,85,35,55,.5);
+const fringe=strands(300,300,185,125,40,115,.12);
+
+function hair(g,list){
+  g.lineCap='round';
+  for(const h of list){
+    g.strokeStyle=h.c;g.lineWidth=h.w;g.beginPath();g.moveTo(h.x,h.y);
+    const lift=Math.abs(h.p);
+    g.quadraticCurveTo(h.x+h.dx*.3+h.p*.7,h.y+h.dy*(.55-lift/500),h.x+h.dx+h.p,h.y+h.dy-lift*.55);
+    g.stroke();
+  }
+}
+function oval(g,x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+function drawDog(g,fr){
+  oval(g,300,500,200,100,'#a87434');hair(g,body);
+  oval(g,300,270,170,160,'#c9974e');hair(g,ears);hair(g,head);
+  for(const x of [240,360]){oval(g,x,258,19,21,'#2a1a10');oval(g,x+6,250,6,6,'#fff')}
+  oval(g,300,362,88,58,'#e8c480');hair(g,muzzle);
+  oval(g,300,418,24,30,'#d9645a');
+  oval(g,300,340,37,27,'#241710');oval(g,289,331,10,5,'#8a756a');
+  g.strokeStyle='#241710';g.lineWidth=6;g.beginPath();g.moveTo(300,365);g.lineTo(300,385);
+  g.moveTo(258,388);g.quadraticCurveTo(279,408,300,385);g.quadraticCurveTo(321,408,342,388);g.stroke();
+  hair(g,fr);
+}
+
+const cv=$('#dog'),g=cv.getContext('2d');
+let last=null,seen=false,queued=false;
+function paint(){queued=false;g.clearRect(0,0,600,600);drawDog(g,fringe)}
+function redraw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
+function check(){
+  const near=fringe.filter(h=>Math.abs(h.x-300)<100);
+  if(!seen&&near.filter(h=>Math.abs(h.p)>55).length>near.length*.6){seen=true;$('#hint').textContent='눈이 마주쳤어요. 삽살개는 털 너머로 다 보고 있었답니다.'}
+}
+function sweep(e){
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*600/r.height;
+  const dir=last===null?(x<300?-1:1):Math.sign(x-last)||1;last=x;
+  for(const h of fringe){
+    if(Math.hypot(h.x+h.p*.5-x,h.y+h.dy*.5-y)<95){
+      const side=h.x<300?-1:1;
+      h.p=Math.max(-150,Math.min(150,h.p+side*26+dir*5));
+    }
+  }
+  check();redraw();
+}
+cv.addEventListener('pointermove',sweep);
+cv.addEventListener('pointerdown',sweep);
+cv.addEventListener('pointerleave',()=>last=null);
+$('#part').onclick=()=>{fringe.forEach(h=>h.p=(h.x<300?-1:1)*rnd(100,150));check();redraw()};
+paint();
+
+/* 부적 */
+function drawCharm(){
+  const c=$('#charm').getContext('2d'),name=$('#name').value.trim();
+  c.fillStyle='#f0d68a';c.fillRect(0,0,600,900);
+  c.strokeStyle='#b3331f';c.lineWidth=10;c.strokeRect(24,24,552,852);c.lineWidth=3;c.strokeRect(42,42,516,816);
+  c.fillStyle='#b3331f';c.textAlign='center';c.textBaseline='middle';
+  c.font='68px "Song Myung",serif';c.fillText('삽살이 지킨다',300,120);
+  const opened=fringe.map(h=>({...h,p:(h.x<300?-1:1)*125}));
+  c.save();c.translate(60,165);c.scale(.8,.8);drawDog(c,opened);c.restore();
+  chapters.forEach((ch,i)=>{const x=108+i*96;c.fillStyle='#b3331f';c.fillRect(x-35,665,70,70);c.fillStyle='#fff4dc';c.font='42px serif';c.fillText(ch.seal,x,702)});
+  c.fillStyle='#2a1a10';c.font='38px "Gowun Batang",serif';
+  c.fillText(name?`${name}에게 오는`:'그대에게 오는',300,780);c.fillText('모든 살을 물리치노라',300,830);
+}
+$('#name').addEventListener('input',drawCharm);
+document.fonts&&document.fonts.ready.then(()=>{if(done===chapters.length)drawCharm()});
+$('#save').onclick=()=>{drawCharm();const a=document.createElement('a');a.download='삽살부적.png';a.href=$('#charm').toDataURL('image/png');a.click()};
+</script>
+</body>
+</html>
